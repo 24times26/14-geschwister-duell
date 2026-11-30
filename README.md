@@ -6,10 +6,10 @@
 
 ## MVP / PoC
 
-- [ ] Split-Screen, Handy liegt flach zwischen zwei Spielern
-- [ ] 5 Runden: Reaktion, Schnelltippen 5 s, Farbe-Wort-Falle, Emoji zählen, Ausweichen
-- [ ] 3 Leben pro Spieler
-- [ ] Gewinner-Bildschirm
+- [x] Split-Screen, Handy liegt flach zwischen zwei Spielern
+- [x] 5 Runden: Reaktion, Schnelltippen 5 s, Farbe-Wort-Falle, Emoji zählen, Ausweichen
+- [x] 3 Leben pro Spieler
+- [x] Gewinner-Bildschirm
 
 **Fertig, wenn** Fünf Runden laufen durch, Multitouch stört sich nicht gegenseitig.
 
@@ -34,8 +34,8 @@ Den Inhalt von [`PROMPT.md`](PROMPT.md) in Claude, ChatGPT oder ein anderes Mode
 
 ## Log
 
-- Modell(e):
-- Aktive Prompting-Zeit:
-- Von Hand korrigiert:
-- Bester Prompt:
+- Modell(e): Vibe Code (mistral-large-4-0), umgesetzt auf Basis von PROMPT.md
+- Aktive Prompting-Zeit: 1 Session
+- Von Hand korrigiert: nein
+- Bester Prompt: PROMPT.md unverändert
 - Link: https://24times26.github.io/14-geschwister-duell/

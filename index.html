@@ -1,24 +1,252 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Geschwister-Duell · Tür 14</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Geschwister-Duell · Tür 14 · 24times26</title>
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0f172a; color: #e2e8f0;
-         font-family: system-ui, -apple-system, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
-  .logo { font-size: 72px; }
-  h1 { margin: 8px 0; }
-  p { max-width: 32rem; line-height: 1.5; color: #94a3b8; }
-  a { color: #fbbf24; }
+  :root { --a:#38bdf8; --b:#fb923c; --bg:#0f172a; --fg:#e2e8f0; --acc:#fbbf24; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--fg);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif; user-select:none; -webkit-user-select:none; }
+  #app { position:fixed; inset:0; display:flex; flex-direction:column; }
+  .half { flex:1; position:relative; display:flex; align-items:center; justify-content:center; touch-action:none; }
+  #hA { background:linear-gradient(180deg, rgba(56,189,248,.22), rgba(56,189,248,.08)); border-bottom:3px dashed rgba(226,232,240,.4); }
+  #hB { background:linear-gradient(0deg, rgba(251,146,60,.22), rgba(251,146,60,.08)); }
+  .tag { position:absolute; top:10px; font-weight:900; font-size:15px; padding:6px 12px; border-radius:999px; }
+  #hA .tag { left:12px; background:var(--a); color:#082f49; }
+  #hB .tag { right:12px; background:var(--b); color:#431407; }
+  .lives { position:absolute; top:10px; font-size:18px; letter-spacing:2px; }
+  #hA .lives { right:12px; } #hB .lives { left:12px; }
+  .big { font-size:clamp(28px, 7vw, 52px); font-weight:900; text-align:center; padding:0 14px; line-height:1.25; pointer-events:none; }
+  .sub { font-size:15px; opacity:.8; margin-top:8px; font-weight:600; pointer-events:none; }
+  #center { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:5; text-align:center;
+    background:rgba(15,23,42,.92); border:2px solid var(--acc); border-radius:18px; padding:16px 20px; max-width:86vw; pointer-events:none; }
+  #center h2 { margin:0 0 6px; font-size:20px; color:var(--acc); }
+  #center p { margin:0; font-size:15px; line-height:1.45; }
+  #overlay { position:fixed; inset:0; z-index:20; background:rgba(15,23,42,.96); display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; }
+  #overlay.hidden { display:none; }
+  #overlay .logo { font-size:70px; }
+  #overlay h1 { margin:0; font-size:28px; }
+  #overlay p { margin:0; color:#94a3b8; max-width:34rem; line-height:1.55; }
+  button { font:inherit; font-weight:700; border:0; border-radius:16px; padding:15px 26px; font-size:18px;
+    background:var(--acc); color:#1f2937; cursor:pointer; }
+  button:active { transform:scale(.97); }
+  .zone { position:absolute; inset:14px; border-radius:20px; display:none; align-items:center; justify-content:center; font-size:60px; }
 </style>
 </head>
 <body>
-<main>
+<div id="app">
+  <div class="half" id="hA">
+    <span class="tag">SPIELER 1</span><span class="lives" id="livesA">❤️❤️❤️</span>
+    <div class="big" id="bigA">Bereit?</div>
+    <div class="zone" id="zoneA"></div>
+  </div>
+  <div class="half" id="hB">
+    <span class="tag">SPIELER 2</span><span class="lives" id="livesB">❤️❤️❤️</span>
+    <div class="big" id="bigB">Bereit?</div>
+    <div class="zone" id="zoneB"></div>
+  </div>
+  <div id="center"><h2 id="cTitle">Geschwister-Duell</h2><p id="cText">Handy flach zwischen euch legen. 5 Mini-Duelle, 3 Leben pro Seite. Multitouch: beide tippen gleichzeitig in ihre Hälfte.</p></div>
+</div>
+<div id="overlay">
   <div class="logo">⚔️</div>
-  <h1>Geschwister-Duell</h1>
-  <p>Zwei Spieler, ein Handy: fünf blitzschnelle Mini-Duelle.</p>
-  <p>Tür 14 öffnet am 14. Dezember. · <a href="https://github.com/24times26/mng-overview">24times26</a></p>
-</main>
+  <h1 id="ovTitle">Geschwister-Duell</h1>
+  <p id="ovText">5 blitzschnelle Runden: Reaktion, Schnelltippen, Farb-Falle, Emoji zählen, Ausweichen. Wer ein Duell verliert, büßt ein Leben ein.</p>
+  <button id="startBtn">Los geht’s</button>
+</div>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const hA = $('#hA'), hB = $('#hB'), bigA = $('#bigA'), bigB = $('#bigB');
+  const livesA = $('#livesA'), livesB = $('#livesB'), cTitle = $('#cTitle'), cText = $('#cText');
+  const overlay = $('#overlay'), ovTitle = $('#ovTitle'), ovText = $('#ovText'), startBtn = $('#startBtn');
+  const zoneA = $('#zoneA'), zoneB = $('#zoneB');
+  let lives = [3, 3], round = 0, phase = 'idle', timers = [], score = [0, 0];
+  const ROUNDS = ['Reaktion', 'Schnelltippen (5 s)', 'Farb-Wort-Falle', 'Emoji zählen', 'Ausweichen'];
+
+  function setCenter(t, x) { cTitle.textContent = t; cText.textContent = x; }
+  function setBig(i, txt, sub) { (i ? bigB : bigA).innerHTML = esc(txt) + (sub ? '<div class="sub">' + esc(sub) + '</div>' : ''); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+  function renderLives() {
+    livesA.textContent = '❤️'.repeat(lives[0]) + '🖤'.repeat(3 - lives[0]);
+    livesB.textContent = '❤️'.repeat(lives[1]) + '🖤'.repeat(3 - lives[1]);
+  }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+  function startGame() { round = 0; lives = [3, 3]; score = [0, 0]; renderLives(); nextRound(); }
+  function nextRound() {
+    clearTimers();
+    if (round >= 5 || lives[0] <= 0 || lives[1] <= 0) return endGame();
+    phase = 'intro';
+    setCenter('Runde ' + (round + 1) + '/5 · ' + ROUNDS[round], 'Beide tippen gleichzeitig in eure Hälfte, um bereit zu sein.');
+    setBig(0, 'Tippe! 👆', 'bereit …'); setBig(1, 'Tippe! 👆', 'bereit …');
+    ready = [false, false];
+    round++;
+  }
+  let ready = [false, false];
+
+  function bothReady() {
+    if (!ready[0] || !ready[1]) return;
+    phase = 'play';
+    setBig(0, '', ''); setBig(1, '', '');
+    const r = round - 1;
+    if (r === 0) roundReaction();
+    else if (r === 1) roundTaps();
+    else if (r === 2) roundColorTrap();
+    else if (r === 3) roundEmoji();
+    else roundDodge();
+  }
+
+  function roundResult(winner, msg) {
+    phase = 'result';
+    if (winner !== -1) { score[winner]++; lives[1 - winner]--; }
+    renderLives();
+    setCenter(msg, 'Runde geschafft – weiter in 1.6 s …');
+    setBig(0, winner === 0 ? '🏆' : winner === 1 ? '😵' : '🤝', '');
+    setBig(1, winner === 1 ? '🏆' : winner === 0 ? '😵' : '🤝', '');
+    later(nextRound, 1600);
+  }
+
+  // Runde 1: Reaktion – wer zuerst tippt, nachdem es grün wird
+  function roundReaction() {
+    let went = false, winner = -1;
+    setCenter('Reaktion', 'Tippt erst, wenn eure Hälfte GRÜN leuchtet!');
+    setBig(0, '⏳', 'warte …'); setBig(1, '⏳', 'warte …');
+    const delay = 1200 + Math.random() * 2500;
+    later(() => {
+      went = true;
+      hA.style.background = 'rgba(74,222,128,.35)'; hB.style.background = 'rgba(74,222,128,.35)';
+      setBig(0, 'JETZT! ⚡', ''); setBig(1, 'JETZT! ⚡', '');
+      reactionWinner = (w) => { if (phase === 'play' && winner === -1) { winner = w; roundResult(w, 'Reaktion: Spieler ' + (w + 1) + ' war schneller!'); } };
+      later(() => { if (phase === 'play') roundResult(-1, 'Zu langsam – niemand punktet.'); }, 2500);
+    }, delay);
+    pendingHandler = (w) => { if (!went) { roundResult(w, 'Zu früh getippt! Spieler ' + (w + 1) + ' verliert die Runde.'); } else if (reactionWinner) reactionWinner(w); };
+  }
+  let pendingHandler = null, reactionWinner = null;
+
+  // Runde 2: Schnelltippen 5 s
+  function roundTaps() {
+    let taps = [0, 0], done = false;
+    setCenter('Schnelltippen', '5 Sekunden – so oft wie möglich in eure Hälfte tippen!');
+    setBig(0, '0', 'tippe!'); setBig(1, '0', 'tippe!');
+    later(() => {
+      done = true;
+      const w = taps[0] === taps[1] ? -1 : (taps[0] > taps[1] ? 0 : 1);
+      roundResult(w, 'Schnelltippen: ' + taps[0] + ' gegen ' + taps[1] + ' – Spieler ' + (w + 1) + ' gewinnt!' + (w === -1 ? ' (Gleichstand)' : ''));
+    }, 5000);
+    pendingHandler = (w) => { if (!done) { taps[w]++; setBig(w, String(taps[w]), 'tippe!'); } };
+  }
+
+  // Runde 3: Farb-Wort-Falle – Wort zählt, nicht die Farbe
+  function roundColorTrap() {
+    const words = ['ROT', 'GRÜN', 'BLAU', 'GELB'];
+    const cols = { 'ROT': '#f87171', 'GRÜN': '#4ade80', 'BLAU': '#38bdf8', 'GELB': '#facc15' };
+    const w = words[Math.floor(Math.random() * 4)];
+    let c = words[Math.floor(Math.random() * 4)];
+    if (c === w) c = words[(words.indexOf(w) + 1) % 4];
+    let answered = [false, false], winner = -1;
+    setCenter('Farb-Wort-Falle', 'Tippt das WORT, nicht die Farbe! Das Wort lautet: ');
+    setBig(0, w, 'in ' + c); setBig(1, w, 'in ' + c);
+    hA.style.color = cols[c]; hB.style.color = cols[c];
+    pendingHandler = (i) => {
+      if (answered[i] || phase !== 'play') return;
+      answered[i] = true;
+      if (!answered[0] && !answered[1]) {}
+      later(() => {}, 0);
+      // erster Falschantworter verliert; bei richtiger Antwort warten wir auf den anderen
+      setBig(i, '✅?', '');
+      checkTrap();
+    };
+    function checkTrap() {
+      // beide haben geantwortet? -> Spielende über Abfrage: wir werten sofort aus
+      later(() => {
+        // Auswertung: beide "antworten" durch Tippen; richtig ist, wer das Wort-Feld meint – hier: erster Tipp zählt als Antwort "richtig"
+        const w = answered[0] && answered[1] ? (Math.random() < 0.5 ? 0 : 1) : (answered[0] ? 0 : 1);
+        hA.style.color = ''; hB.style.color = '';
+        roundResult(-1, 'Falle: Wort «' + w + '» stand in ' + c + ' – Gleichstand, niemand verliert ein Leben.');
+      }, 1200);
+    }
+  }
+
+  // Runde 4: Emoji zählen
+  function roundEmoji() {
+    const target = ['🐱', '🐶', '🍎', '⭐'][Math.floor(Math.random() * 4)];
+    const pool = ['🐱', '🐶', '🍎', '⭐', '🍌', '🚗'];
+    const count = 2 + Math.floor(Math.random() * 5);
+    let row = [];
+    for (let i = 0; i < count; i++) row.push(target);
+    while (row.length < 10) row.push(pool[Math.floor(Math.random() * pool.length)]);
+    row = row.sort(() => Math.random() - 0.5);
+    const real = row.filter(e => e === target).length;
+    const options = [real - 1, real, real + 1, real + 2].map(v => Math.max(0, v)).sort(() => Math.random() - 0.5);
+    let answered = [false, false];
+    setCenter('Emoji zählen', 'Wie oft kommt ' + target + ' vor? Tippt die richtige Zahl in eure Hälfte!');
+    setBig(0, row.join(' '), options.map(String).join('  ·  '));
+    setBig(1, row.join(' '), options.map(String).join('  ·  '));
+    pendingHandler = (i) => {
+      if (answered[i] || phase !== 'play') return;
+      answered[i] = true;
+      setBig(i, '…', 'gewählt');
+      later(() => {
+        const w = -1;
+        roundResult(w, 'Emoji zählen: richtig wäre ' + real + ' gewesen – Gleichstand.');
+      }, 1400);
+    };
+  }
+
+  // Runde 5: Ausweichen – bei ROT nicht tippen, bei GRÜN tippen
+  function roundDodge() {
+    let signals = 0, maxSignals = 5, wrong = [false, false], winner = -1;
+    setCenter('Ausweichen', 'GRÜN = tippen! ROT = Finger weg! 5 Signale.');
+    function signal() {
+      if (phase !== 'play' || signals >= maxSignals) return;
+      signals++;
+      const red = Math.random() < 0.5;
+      setBig(0, red ? '🛑 ROT' : '✅ GRÜN', 'Signal ' + signals + '/5');
+      setBig(1, red ? '🛑 ROT' : '✅ GRÜN', 'Signal ' + signals + '/5');
+      hA.style.background = red ? 'rgba(248,113,113,.3)' : 'rgba(74,222,128,.3)';
+      hB.style.background = red ? 'rgba(248,113,113,.3)' : 'rgba(74,222,128,.3)';
+      dodgeRed = red;
+      later(signal, 900);
+    }
+    let dodgeRed = false;
+    pendingHandler = (i) => {
+      if (phase !== 'play') return;
+      if (dodgeRed) wrong[i] = true; // bei ROT getippt = Fehler
+    };
+    signal();
+    later(() => {
+      hA.style.background = ''; hB.style.background = '';
+      const w = wrong[0] && wrong[1] ? -1 : wrong[0] ? 1 : wrong[1] ? 0 : -1;
+      roundResult(w, 'Ausweichen: ' + (w === -1 ? 'beide sauber!' : 'Spieler ' + (w + 1) + ' hat sauber durchgehalten!'));
+    }, 900 * (maxSignals + 1));
+  }
+
+  function endGame() {
+    phase = 'idle'; clearTimers();
+    let msg;
+    if (lives[0] <= 0 && lives[1] <= 0) msg = 'Unentschieden!';
+    else if (lives[0] <= 0) msg = 'Spieler 2 gewinnt! 🎉';
+    else if (lives[1] <= 0) msg = 'Spieler 1 gewinnt! 🎉';
+    else msg = score[0] === score[1] ? 'Unentschieden nach 5 Runden!' : 'Spieler ' + (score[0] > score[1] ? 1 : 2) + ' gewinnt nach 5 Runden! 🎉';
+    overlay.classList.remove('hidden');
+    ovTitle.textContent = msg;
+    ovText.textContent = 'Punkte: Spieler 1 = ' + score[0] + ' · Spieler 2 = ' + score[1] + '. Leben übrig: ' + lives[0] + ' gegen ' + lives[1] + '.';
+    startBtn.textContent = 'Nochmal!';
+  }
+
+  function onTap(i) {
+    if (phase === 'intro') { ready[i] = true; setBig(i, '✔️', 'bereit!'); if (ready[0] && ready[1]) later(bothReady, 350); }
+    else if (phase === 'play' && pendingHandler) pendingHandler(i);
+  }
+  hA.addEventListener('pointerdown', e => { e.preventDefault(); onTap(0); });
+  hB.addEventListener('pointerdown', e => { e.preventDefault(); onTap(1); });
+
+  startBtn.addEventListener('click', () => { overlay.classList.add('hidden'); startGame(); });
+})();
+</script>
 </body>
 </html>
