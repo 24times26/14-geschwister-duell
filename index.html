@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Geschwister-Duell · Tür 14 · 24times26</title>
 <style>
   :root { --a:#38bdf8; --b:#fb923c; --bg:#0f172a; --fg:#e2e8f0; --acc:#fbbf24; }
@@ -35,6 +35,27 @@
   button:active { transform:scale(.97); }
   .zone { position:absolute; inset:14px; border-radius:20px; display:none; align-items:center; justify-content:center; font-size:60px; }
 </style>
+<style>
+:root { --bg:#121c2c; --fg:#fff8ef; --acc:#ffdb80; }
+#app { inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#hA { rotate:180deg; border:0; }
+#hA::before { content:''; position:absolute; inset:0 0 auto; border-top:2px dashed #7898ad; }
+.half { min-height:0; flex-direction:column; gap:.5rem; }
+#center { width:max-content; max-width:88%; padding:.4rem .75rem; border-width:1px; }
+#center h2 { font-size:clamp(.85rem,4vw,1.1rem); margin:0; }
+#center p { font-size:clamp(.75rem,3vw,.87rem); }
+.half .big { font-size:clamp(1.15rem,5vw,2.65rem); max-width:92%; }
+.zone { position:static; inset:auto; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; width:min(88%,21rem); }
+.zone button { font-size:.86rem; padding:4px; }
+.zone button:disabled { background:#354050; color:#fff; }
+#overlay { overflow:auto; justify-content:safe center; padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left)); }
+#overlay p { color:#d7e0ef; }
+</style>
+<style>
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+button:where(:not([disabled])) { min-height: 44px; min-width: 44px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+</style>
 </head>
 <body>
 <div id="app">
@@ -53,7 +74,7 @@
 <div id="overlay">
   <div class="logo">⚔️</div>
   <h1 id="ovTitle">Geschwister-Duell</h1>
-  <p id="ovText">5 blitzschnelle Runden: Reaktion, Schnelltippen, Farb-Falle, Emoji zählen, Ausweichen. Wer ein Duell verliert, büßt ein Leben ein.</p>
+  <p id="ovText">5 blitzschnelle Runden: Reaktion, Schnelltippen, Farb-Falle, Emoji zählen, Ausweichen. Wer ein Duell verliert, büsst ein Leben ein.</p>
   <button id="startBtn">Los geht’s</button>
 </div>
 <script>
@@ -79,9 +100,9 @@
   function startGame() { round = 0; lives = [3, 3]; score = [0, 0]; renderLives(); nextRound(); }
   function nextRound() {
     clearTimers();
-    if (round >= 5 || lives[0] <= 0 || lives[1] <= 0) return endGame();
+    if (round >= 5) return endGame();
     phase = 'intro';
-    setCenter('Runde ' + (round + 1) + '/5 · ' + ROUNDS[round], 'Beide tippen gleichzeitig in eure Hälfte, um bereit zu sein.');
+    setCenter('Runde ' + (round + 1) + '/5 · ' + ROUNDS[round], 'Tippt beide in eure Hälfte, wenn ihr bereit seid.');
     setBig(0, 'Tippe! 👆', 'bereit …'); setBig(1, 'Tippe! 👆', 'bereit …');
     ready = [false, false];
     round++;
@@ -89,7 +110,7 @@
   let ready = [false, false];
 
   function bothReady() {
-    if (!ready[0] || !ready[1]) return;
+    if (phase !== 'intro' || !ready[0] || !ready[1]) return;
     phase = 'play';
     setBig(0, '', ''); setBig(1, '', '');
     const r = round - 1;
@@ -101,8 +122,14 @@
   }
 
   function roundResult(winner, msg) {
+    if (phase !== 'play') return;
     phase = 'result';
-    if (winner !== -1) { score[winner]++; lives[1 - winner]--; }
+    clearTimers();
+    pendingHandler = null;
+    for (const half of [hA, hB]) half.style.background = '';
+    bigA.style.color = bigB.style.color = '';
+    for (const zone of [zoneA, zoneB]) { zone.style.display = ''; zone.replaceChildren(); }
+    if (winner !== -1) { score[winner]++; lives[1 - winner] = Math.max(0, lives[1 - winner] - 1); }
     renderLives();
     setCenter(msg, 'Runde geschafft – weiter in 1.6 s …');
     setBig(0, winner === 0 ? '🏆' : winner === 1 ? '😵' : '🤝', '');
@@ -123,7 +150,7 @@
       reactionWinner = (w) => { if (phase === 'play' && winner === -1) { winner = w; roundResult(w, 'Reaktion: Spieler ' + (w + 1) + ' war schneller!'); } };
       later(() => { if (phase === 'play') roundResult(-1, 'Zu langsam – niemand punktet.'); }, 2500);
     }, delay);
-    pendingHandler = (w) => { if (!went) { roundResult(w, 'Zu früh getippt! Spieler ' + (w + 1) + ' verliert die Runde.'); } else if (reactionWinner) reactionWinner(w); };
+    pendingHandler = (w) => { if (!went) { roundResult(1 - w, 'Zu früh getippt! Spieler ' + (w + 1) + ' verliert die Runde.'); } else if (reactionWinner) reactionWinner(w); };
   }
   let pendingHandler = null, reactionWinner = null;
 
@@ -135,94 +162,88 @@
     later(() => {
       done = true;
       const w = taps[0] === taps[1] ? -1 : (taps[0] > taps[1] ? 0 : 1);
-      roundResult(w, 'Schnelltippen: ' + taps[0] + ' gegen ' + taps[1] + ' – Spieler ' + (w + 1) + ' gewinnt!' + (w === -1 ? ' (Gleichstand)' : ''));
+      roundResult(w, 'Schnelltippen: ' + taps[0] + ' gegen ' + taps[1] + (w === -1 ? ' · Gleichstand' : ' · Spieler ' + (w + 1) + ' gewinnt!'));
     }, 5000);
     pendingHandler = (w) => { if (!done) { taps[w]++; setBig(w, String(taps[w]), 'tippe!'); } };
   }
 
-  // Runde 3: Farb-Wort-Falle – Wort zählt, nicht die Farbe
-  function roundColorTrap() {
-    const words = ['ROT', 'GRÜN', 'BLAU', 'GELB'];
-    const cols = { 'ROT': '#f87171', 'GRÜN': '#4ade80', 'BLAU': '#38bdf8', 'GELB': '#facc15' };
-    const w = words[Math.floor(Math.random() * 4)];
-    let c = words[Math.floor(Math.random() * 4)];
-    if (c === w) c = words[(words.indexOf(w) + 1) % 4];
-    let answered = [false, false], winner = -1;
-    setCenter('Farb-Wort-Falle', 'Tippt das WORT, nicht die Farbe! Das Wort lautet: ');
-    setBig(0, w, 'in ' + c); setBig(1, w, 'in ' + c);
-    hA.style.color = cols[c]; hB.style.color = cols[c];
-    pendingHandler = (i) => {
-      if (answered[i] || phase !== 'play') return;
-      answered[i] = true;
-      if (!answered[0] && !answered[1]) {}
-      later(() => {}, 0);
-      // erster Falschantworter verliert; bei richtiger Antwort warten wir auf den anderen
-      setBig(i, '✅?', '');
-      checkTrap();
-    };
-    function checkTrap() {
-      // beide haben geantwortet? -> Spielende über Abfrage: wir werten sofort aus
-      later(() => {
-        // Auswertung: beide "antworten" durch Tippen; richtig ist, wer das Wort-Feld meint – hier: erster Tipp zählt als Antwort "richtig"
-        const w = answered[0] && answered[1] ? (Math.random() < 0.5 ? 0 : 1) : (answered[0] ? 0 : 1);
-        hA.style.color = ''; hB.style.color = '';
-        roundResult(-1, 'Falle: Wort «' + w + '» stand in ' + c + ' – Gleichstand, niemand verliert ein Leben.');
-      }, 1200);
+  function quiz(prompt, subtitle, options, correct, ink = '') {
+    const answered = [false, false];
+    const labels = [bigA, bigB];
+    for (let side = 0; side < 2; side++) {
+      setBig(side, prompt, subtitle);
+      labels[side].style.color = ink;
+      const zone = side ? zoneB : zoneA;
+      zone.style.display = 'grid';
+      options.forEach(option => {
+        const button = document.createElement('button');
+        button.textContent = option;
+        const choose = () => {
+          if (phase !== 'play' || answered[side]) return;
+          answered[side] = true;
+          zone.querySelectorAll('button').forEach(choice => { choice.disabled = true; });
+          if (option === correct) roundResult(side, 'Richtig: ' + correct + ' · Spieler ' + (side + 1));
+          else {
+            button.textContent = '✕ ' + option;
+            if (answered.every(Boolean)) roundResult(-1, 'Richtig wäre: ' + correct);
+          }
+        };
+        button.addEventListener('pointerdown', e => { e.stopPropagation(); choose(); });
+        button.addEventListener('click', choose);
+        zone.appendChild(button);
+      });
     }
+    later(() => roundResult(-1, 'Zeit vorbei · richtig wäre: ' + correct), 9000);
   }
-
-  // Runde 4: Emoji zählen
+  function roundColorTrap() {
+    const colors = { ROT:'#ffa49e', GRÜN:'#88ebad', BLAU:'#87dcff', GELB:'#ffe291' };
+    const options = Object.keys(colors);
+    const index = Math.floor(Math.random() * options.length);
+    const word = options[index];
+    const color = options[(index + 1 + Math.floor(Math.random() * 3)) % options.length];
+    setCenter('Farb-Wort-Falle', 'Wählt das Wort, das ihr lest.');
+    quiz(word, '', options, word, colors[color]);
+  }
   function roundEmoji() {
-    const target = ['🐱', '🐶', '🍎', '⭐'][Math.floor(Math.random() * 4)];
     const pool = ['🐱', '🐶', '🍎', '⭐', '🍌', '🚗'];
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const other = pool.filter(emoji => emoji !== target);
     const count = 2 + Math.floor(Math.random() * 5);
-    let row = [];
-    for (let i = 0; i < count; i++) row.push(target);
-    while (row.length < 10) row.push(pool[Math.floor(Math.random() * pool.length)]);
-    row = row.sort(() => Math.random() - 0.5);
-    const real = row.filter(e => e === target).length;
-    const options = [real - 1, real, real + 1, real + 2].map(v => Math.max(0, v)).sort(() => Math.random() - 0.5);
-    let answered = [false, false];
-    setCenter('Emoji zählen', 'Wie oft kommt ' + target + ' vor? Tippt die richtige Zahl in eure Hälfte!');
-    setBig(0, row.join(' '), options.map(String).join('  ·  '));
-    setBig(1, row.join(' '), options.map(String).join('  ·  '));
-    pendingHandler = (i) => {
-      if (answered[i] || phase !== 'play') return;
-      answered[i] = true;
-      setBig(i, '…', 'gewählt');
-      later(() => {
-        const w = -1;
-        roundResult(w, 'Emoji zählen: richtig wäre ' + real + ' gewesen – Gleichstand.');
-      }, 1400);
-    };
+    const row = Array.from({ length:10 }, (_, i) => i < count ? target : other[Math.floor(Math.random() * other.length)]);
+    for (let i = row.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [row[i], row[j]] = [row[j], row[i]];
+    }
+    setCenter('Emoji zählen', 'Wie oft kommt ' + target + ' vor?');
+    quiz(row.join(' '), '', [count - 1, count, count + 1, count + 2].map(String), String(count));
   }
 
   // Runde 5: Ausweichen – bei ROT nicht tippen, bei GRÜN tippen
   function roundDodge() {
-    let signals = 0, maxSignals = 5, wrong = [false, false], winner = -1;
-    setCenter('Ausweichen', 'GRÜN = tippen! ROT = Finger weg! 5 Signale.');
-    function signal() {
-      if (phase !== 'play' || signals >= maxSignals) return;
-      signals++;
-      const red = Math.random() < 0.5;
-      setBig(0, red ? '🛑 ROT' : '✅ GRÜN', 'Signal ' + signals + '/5');
-      setBig(1, red ? '🛑 ROT' : '✅ GRÜN', 'Signal ' + signals + '/5');
-      hA.style.background = red ? 'rgba(248,113,113,.3)' : 'rgba(74,222,128,.3)';
-      hB.style.background = red ? 'rgba(248,113,113,.3)' : 'rgba(74,222,128,.3)';
-      dodgeRed = red;
-      later(signal, 900);
+    const points = [0, 0];
+    const colors = [true, false, Math.random() < 0.5, false, true];
+    setCenter('Ausweichen', 'Bei Grün einmal tippen. Bei Rot warten.');
+    function signal(index) {
+      if (index === colors.length) {
+        const winner = points[0] === points[1] ? -1 : points[0] > points[1] ? 0 : 1;
+        roundResult(winner, 'Ausweichen: ' + points.join(' : '));
+        return;
+      }
+      const red = colors[index], tapped = [false, false];
+      function draw() {
+        [0, 1].forEach(side => setBig(side, red ? '🛑 ROT' : '✅ GRÜN', 'Signal ' + (index + 1) + '/5 · ' + points[side] + ' Punkte'));
+      }
+      for (const half of [hA, hB]) half.style.background = red ? '#672529' : '#174f38';
+      draw();
+      pendingHandler = side => {
+        if (tapped[side]) return;
+        tapped[side] = true;
+        points[side] += red ? -1 : 1;
+        draw();
+      };
+      later(() => signal(index + 1), 1050);
     }
-    let dodgeRed = false;
-    pendingHandler = (i) => {
-      if (phase !== 'play') return;
-      if (dodgeRed) wrong[i] = true; // bei ROT getippt = Fehler
-    };
-    signal();
-    later(() => {
-      hA.style.background = ''; hB.style.background = '';
-      const w = wrong[0] && wrong[1] ? -1 : wrong[0] ? 1 : wrong[1] ? 0 : -1;
-      roundResult(w, 'Ausweichen: ' + (w === -1 ? 'beide sauber!' : 'Spieler ' + (w + 1) + ' hat sauber durchgehalten!'));
-    }, 900 * (maxSignals + 1));
+    signal(0);
   }
 
   function endGame() {
@@ -239,7 +260,7 @@
   }
 
   function onTap(i) {
-    if (phase === 'intro') { ready[i] = true; setBig(i, '✔️', 'bereit!'); if (ready[0] && ready[1]) later(bothReady, 350); }
+    if (phase === 'intro') { if (ready[i]) return; ready[i] = true; setBig(i, '✔️', 'bereit!'); if (ready[0] && ready[1]) later(bothReady, 350); }
     else if (phase === 'play' && pendingHandler) pendingHandler(i);
   }
   hA.addEventListener('pointerdown', e => { e.preventDefault(); onTap(0); });
